@@ -1,13 +1,58 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LinVis · 线性代数可视化</title>
-    <script type="module" crossorigin src="./assets/index-C13o0NBJ.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CGaOV0rt.css">
-  </head>
-  <body>
-    <div id="root"></div>
-  </body>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第13讲 · 4.4 向量空间视觉直觉</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+  :root { --ink:#1b1a18; --muted:#5c5a56; --line:#d8d8dc; --paper:#f7f7f8; --accent:#0d5d4e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+  main { max-width:1080px; margin:0 auto; padding:48px 28px 64px; }
+  header { border-bottom:1px solid var(--line); padding-bottom:22px; margin-bottom:28px; }
+  h1 { font-size:30px; margin:0 0 10px; font-weight:600; letter-spacing:.01em; }
+  p { margin:0; color:var(--muted); line-height:1.7; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+  a.card { display:block; background:#fff; border:1px solid var(--line); border-radius:12px; padding:22px; text-decoration:none; color:inherit; transition:border-color .15s, box-shadow .15s; }
+  a.card:hover { border-color:var(--accent); box-shadow:0 6px 18px rgba(0,0,0,.06); }
+  .num { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; color:var(--accent); margin-bottom:10px; }
+  h2 { font-size:20px; margin:0 0 10px; font-weight:600; }
+  .desc { font-size:15px; color:var(--muted); line-height:1.65; min-height:74px; }
+  .hint { margin-top:18px; font-size:14px; color:var(--muted); border-top:1px solid var(--line); padding-top:18px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>第13讲 · 4.4 向量空间视觉直觉</h1>
+    <p>四个 LinVis 场景。点开即可投影演示；侧栏可改基向量 A 与目标 b，画面可拖动旋转、滚轮缩放。课堂快速略过时直接用课件里的截图。</p>
+  </header>
+  <div class="grid">
+    <a class="card" href="linvis.html?lang=zh&basis=%5B%5B2%2C0%2C0%5D%2C%5B0%2C2%2C0%5D%5D&target=%5B%5B1%2C1%2C0%5D%5D&coords=1">
+      <div class="num">01 · SPAN IN</div>
+      <h2>生成空间：目标在平面内</h2>
+      <div class="desc">两列生成一张平面，b=(1,1,0) 落在平面上。画面上 b 是两个列向量的 0.5 倍之和，右侧“目标在空间内”为是。</div>
+    </a>
+    <a class="card" href="linvis.html?lang=zh&basis=%5B%5B2%2C0%2C0%5D%2C%5B0%2C2%2C0%5D%5D&target=%5B%5B1%2C1%2C1%5D%5D">
+      <div class="num">02 · SPAN OUT</div>
+      <h2>目标离开平面：方程无解</h2>
+      <div class="desc">基不变，把 b 的 z 坐标改成 1。目标点离开平面，右侧“目标在空间内”变为否；这就是 Ax=b 无解的几何样子。</div>
+    </a>
+    <a class="card" href="linvis.html?lang=zh&basis=%5B%5B2%2C0%2C0%5D%2C%5B1%2C0%2C0%5D%5D&target=%5B%5B0%2C2%2C0%5D%5D">
+      <div class="num">03 · RANK</div>
+      <h2>相关与秩：平面塌成直线</h2>
+      <div class="desc">第二列与第一列同向时，秩从 2 降到 1，生成空间塌成一条直线。最大无关组只剩一个向量，这个向量就是直线的基。</div>
+    </a>
+    <a class="card" href="linvis.html?lang=zh&basis=%5B%5B1%2C1%2C0%5D%2C%5B1%2C-1%2C0%5D%5D&target=%5B%5B2%2C0%2C0%5D%5D&coords=1">
+      <div class="num">04 · COORDINATES</div>
+      <h2>坐标：同一个目标，两套基</h2>
+      <div class="desc">目标 b=(2,0,0) 不变，把基换成 (1,1,0)、(1,-1,0)。右上的分解随之改变：坐标是相对于指定基的系数。</div>
+    </a>
+  </div>
+  <div class="hint">
+    操作顺序：先看场景 01 说“生成空间”，再改 b 说“有解无解”；场景 02 里把 b 的 z 从 1 改回 0，可以当场来回切换。场景 03 说“相关、秩、基”；场景 04 说“坐标依赖基”。不需要讲 LinVis 操作，学生只看画面变化。
+  </div>
+</main>
+</body>
 </html>
