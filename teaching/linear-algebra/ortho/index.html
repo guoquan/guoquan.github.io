@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第14讲 · 内积与正交视觉直觉</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+  :root{--ink:#1b1a18;--muted:#5c5a56;--line:#d8d8dc;--paper:#f7f7f8;--accent:#0d5d4e}
+  *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  main{max-width:1080px;margin:0 auto;padding:48px 28px 64px}header{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:28px}
+  h1{font-size:30px;margin:0 0 10px;font-weight:600}p{color:var(--muted);line-height:1.7;margin:0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  a.card{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;text-decoration:none;color:inherit}
+  a.card:hover{border-color:var(--accent)}
+  .num{font-family:ui-monospace,monospace;font-size:13px;color:var(--accent);margin-bottom:10px}
+  h2{font-size:20px;margin:0 0 10px;font-weight:600}.desc{font-size:15px;color:var(--muted);line-height:1.65}
+  .hint{margin-top:18px;font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:18px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>第14讲 · 内积与正交视觉直觉</h1>
+<p>两个交互场景，对应施密特正交化的几何直观与正交变换保长。画面可拖动向量端点、改角度；右上角可分享当前视角、一键复位。</p></header>
+<div class="grid">
+<a class="card" href="ortho.html?scene=proj&a1=%5B3%2C0.4%5D&a2=%5B1.6%2C2.4%5D&a3=%5B2.4%2C-1.6%5D">
+<div class="num">01 · PROJECTION</div><h2>投影与正交化</h2>
+<div class="desc">c₂ 是 a₂ 在 b₁ 上的投影，b₂=a₂−c₂ 与 b₁ 垂直。拖动 a₂ 端点，看投影与正交化结果同步变化。</div></a>
+<a class="card" href="ortho.html?scene=rot&theta=35&a1=%5B2.6%2C0.8%5D&a2=%5B1.4%2C2.2%5D">
+<div class="num">02 · ORTHOGONAL TRANSFORM</div><h2>正交变换保长</h2>
+<div class="desc">旋转矩阵 P 是正交矩阵。改旋转角或拖动向量，看 ‖Px‖ 与 ‖x‖ 始终相等——只转方向，不改长度。</div></a>
+</div>
+<div class="hint">课堂上学生可自己打开链接拖动；快速略过时直接用课件里的截图。</div>
+</main>
+</body>
+</html>
