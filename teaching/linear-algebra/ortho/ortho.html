@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第14讲 · 内积与正交视觉直觉</title>
+<style>
+  :root{
+    --ink:#16181d; --muted:#5b6472; --line:#d7dce3; --paper:#f6f7f9;
+    --a1:#1f6feb; --a2:#e06c28; --a3:#2f9e5e; --b:#8b5cf6; --c:#c9ced6;
+    --panel:#ffffff; --warn:#b42318;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+  header{height:56px;display:flex;align-items:center;gap:14px;padding:0 20px;
+    background:#fff;border-bottom:1px solid var(--line)}
+  header h1{font-size:16px;margin:0;font-weight:600;white-space:nowrap}
+  .tabs{display:flex;gap:6px;margin-left:8px}
+  .tab{padding:6px 14px;border:1px solid var(--line);border-radius:7px;background:#fff;
+    font-size:13px;cursor:pointer;color:var(--muted)}
+  .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .spacer{flex:1}
+  button.act{padding:6px 12px;border:1px solid var(--line);border-radius:7px;background:#fff;
+    font-size:13px;cursor:pointer;color:var(--ink)}
+  button.act:hover{border-color:var(--ink)}
+  main{display:flex;height:calc(100vh - 56px)}
+  #stage{flex:1;position:relative;background:#fff}
+  svg{width:100%;height:100%;display:block;touch-action:none}
+  aside{width:296px;background:var(--panel);border-left:1px solid var(--line);
+    padding:18px 18px 24px;overflow:auto}
+  aside h2{font-size:14px;margin:0 0 4px;font-weight:600}
+  aside .sub{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:18px}
+  .ctrl{margin-bottom:16px}
+  .ctrl label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .ctrl label b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--a1)}
+  .row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+  .row span{font-size:12px;color:var(--muted);width:66px}
+  .row input[type=number]{flex:1;min-width:0;padding:5px 7px;border:1px solid var(--line);
+    border-radius:6px;font-size:12px;font-family:ui-monospace,Menlo,monospace}
+  .chk{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin:8px 0;cursor:pointer}
+  .chk input{accent-color:var(--a1)}
+  .legend{font-size:12px;color:var(--muted);line-height:1.9;border-top:1px solid var(--line);
+    padding-top:12px;margin-top:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+  .readout{margin-top:12px;padding:10px 12px;background:#f0f3f7;border-radius:8px;
+    font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.8;color:var(--ink)}
+  .readout em{font-style:normal;color:var(--muted)}
+  .note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:14px}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;
+    opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.on{opacity:1}
+  @media(max-width:820px){aside{width:240px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>第14讲 · 内积与正交</h1>
+  <div class="tabs">
+    <div class="tab on" data-scene="proj">投影与正交化</div>
+    <div class="tab" data-scene="rot">正交变换保长</div>
+  </div>
+  <div class="spacer"></div>
+  <button class="act" id="share">分享当前视角</button>
+  <button class="act" id="reset">复位</button>
+</header>
+<main>
+  <div id="stage"><svg id="svg" viewBox="0 0 900 640" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <aside id="panel"></aside>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+const $=s=>document.querySelector(s);
+const svg=$('#svg'), panel=$('#panel');
+const P=new URLSearchParams(location.search);
+const num=(k,d)=>{const v=Number(P.get(k));return Number.isFinite(v)&&P.get(k)!==null?v:d;};
+const vec=(k,d)=>{try{const v=JSON.parse(P.get(k));return Array.isArray(v)&&v.length===2?v:d;}catch(e){return d;}};
+
+// 进入时的初始状态快照：复位回到这里
+const initial={
+  scene:['proj','rot'].includes(P.get('scene'))?P.get('scene'):'proj',
+  a1:vec('a1',[3,0.4]), a2:vec('a2',[1.6,2.4]), a3:vec('a3',[2.4,-1.6]),
+  theta:num('theta',35), showProj:P.get('showProj')!=='0', showB:P.get('showB')!=='0'
+};
+let S=JSON.parse(JSON.stringify(initial));
+
+function setURL(){
+  const u=new URL(location.href);
+  const q=u.searchParams;
+  q.set('scene',S.scene);
+  q.set('a1',JSON.stringify(S.a1.map(v=>+v.toFixed(2))));
+  q.set('a2',JSON.stringify(S.a2.map(v=>+v.toFixed(2))));
+  q.set('a3',JSON.stringify(S.a3.map(v=>+v.toFixed(2))));
+  q.set('theta',String(Math.round(S.theta)));
+  q.set('showProj',S.showProj?'1':'0');
+  q.set('showB',S.showB?'1':'0');
+  history.replaceState(null,'',u);
+}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');
+  clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1600);}
+
+// 坐标变换：数据坐标 -> SVG（原点在偏左下，y 向上）
+const OX=250, OY=470, K=105;
+const pt=(x,y)=>[OX + x*K, OY - y*K];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+const len=a=>Math.hypot(a[0],a[1]);
+const proj=(v,u)=>{const k=dot(v,u)/dot(u,u);return [k*u[0],k*u[1]];};
+const sub=(v,u)=>[v[0]-u[0],v[1]-u[1]];
+const fmt=a=>`(${a[0].toFixed(2)}, ${a[1].toFixed(2)})`;
+
+function el(tag,attrs,text){const e=document.createElementNS(NS,tag);
+  for(const k in attrs)e.setAttribute(k,attrs[k]);
+  if(text!==undefined)e.textContent=text;svg.appendChild(e);return e;}
+function grid(){
+  const g=el('g',{});
+  for(let x=-2;x<=6;x+=0.5){const [sx]=pt(x,0);const [_,sy]=pt(0,3.6);
+    const e=document.createElementNS(NS,'line');
+    e.setAttribute('x1',sx);e.setAttribute('y1',40);e.setAttribute('x2',sx);e.setAttribute('y2',600);
+    e.setAttribute('stroke',x%1===0?'#e8ebef':'#f2f4f7');e.setAttribute('stroke-width',x%1===0?1:0.6);
+    g.appendChild(e);}
+  for(let y=-2;y<=3.5;y+=0.5){const [_,sy]=pt(0,y);
+    const e=document.createElementNS(NS,'line');
+    e.setAttribute('x1',20);e.setAttribute('y1',sy);e.setAttribute('x2',880);e.setAttribute('y2',sy);
+    e.setAttribute('stroke',y%1===0?'#e8ebef':'#f2f4f7');e.setAttribute('stroke-width',y%1===0?1:0.6);
+    g.appendChild(e);}
+  svg.appendChild(g);
+  const [ox,oy]=pt(0,0);
+  el('line',{x1:20,y1:oy,x2:880,y2:oy,stroke:'#9aa3b0','stroke-width':1.4});
+  el('line',{x1:ox,y1:20,x2:ox,y2:610,stroke:'#9aa3b0','stroke-width':1.4});
+  el('text',{x:876,y:oy+18,fill:'#5b6472','font-size':13,'text-anchor':'end'},'x');
+  el('text',{x:ox+12,y:26,fill:'#5b6472','font-size':13},'y');
+}
+function arrow(v,color,label,width=3,dash=''){
+  const [ex,ey]=pt(v[0],v[1]);const [ox,oy]=pt(0,0);
+  const a=el('line',{x1:ox,y1:oy,x2:ex,y2:ey,stroke:color,'stroke-width':width,
+    'marker-end':`url(#ah-${color.replace('#','')})`,'stroke-dasharray':dash});
+  const [lx,ly]=pt(v[0]*1.06,v[1]*1.06);
+  el('text',{x:lx,y:ly,fill:color,'font-size':15,'font-weight':600},label);
+  return a;
+}
+function defs(){
+  const d=document.createElementNS(NS,'defs');
+  for(const c of [varA1,varA2,varA3,varB,varC]){
+    const m=document.createElementNS(NS,'marker');
+    m.setAttribute('id','ah-'+c.replace('#',''));m.setAttribute('viewBox','0 0 10 10');
+    m.setAttribute('refX',9);m.setAttribute('refY',5);
+    m.setAttribute('markerWidth',6);m.setAttribute('markerHeight',6);
+    m.setAttribute('orient','auto-start-reverse');
+    const p=document.createElementNS(NS,'path');
+    p.setAttribute('d','M 0 0 L 10 5 L 0 10 z');p.setAttribute('fill',c);
+    m.appendChild(p);d.appendChild(m);
+  }
+  svg.appendChild(d);
+}
+const varA1='#1f6feb',varA2='#e06c28',varA3='#2f9e5e',varB='#8b5cf6',varC='#c9ced6';
+
+function makeDraggable(v,key){
+  const [ox,oy]=pt(0,0);
+  const hit=el('circle',{cx:pt(v[0],v[1])[0],cy:pt(v[0],v[1])[1],r:16,
+    fill:'transparent',style:'cursor:grab'});
+  hit.addEventListener('pointerdown',ev=>{
+    hit.setPointerCapture(ev.pointerId);hit.style.cursor='grabbing';
+    const move=e=>{
+      const r=svg.getBoundingClientRect();
+      const sx=(e.clientX-r.left)/r.width*900, sy=(e.clientY-r.top)/r.height*640;
+      let nx=(sx-OX)/K, ny=(OY-sy)/K;
+      const L=len([nx,ny]);if(L>5){nx=nx/L*5;ny=ny/L*5;}
+      S[key]=[+nx.toFixed(2),+ny.toFixed(2)];render();
+    };
+    const up=e=>{hit.removeEventListener('pointermove',move);
+      hit.removeEventListener('pointerup',up);setURL();};
+    hit.addEventListener('pointermove',move);hit.addEventListener('pointerup',up);
+  });
+}
+
+function drawProj(){
+  defs();grid();
+  const a1=S.a1,a2=S.a2,a3=S.a3;
+  const b1=a1;
+  const c2=proj(a2,b1), b2=sub(a2,c2);
+  const c3a=proj(a3,b1), c3b=proj(a3,b2), c3=[c3a[0]+c3b[0],c3a[1]+c3b[1]];
+  const b3=sub(a3,c3);
+
+  // 投影辅助线（虚线）：从 a2 端点垂到 b1 方向
+  if(S.showProj){
+    const [ax,ay]=pt(a2[0],a2[1]), [cx,cy]=pt(c2[0],c2[1]);
+    el('line',{x1:ax,y1:ay,x2:cx,y2:cy,stroke:varC,'stroke-width':1.5,'stroke-dasharray':'5 4'});
+    // 直角小方块（c2 处）
+    const u=[b1[0]/len(b1),b1[1]/len(b1)];
+    const q1=[cx+u[0]*14,cy-u[1]*14], q2=[q1[0]-u[1]*10,q1[1]-u[0]*10];
+    el('polyline',{points:`${cx},${cy} ${q1[0]},${q1[1]} ${q2[0]},${q2[1]}`,
+      fill:'none',stroke:varC,'stroke-width':1.2});
+  }
+  // 原向量
+  arrow(a1,varA1,'a₁',3);
+  arrow(a2,varA2,'a₂',3);
+  arrow(a3,varA3,'a₃',3);
+  makeDraggable(a1,'a1');makeDraggable(a2,'a2');makeDraggable(a3,'a3');
+  // 正交化结果
+  if(S.showB){
+    arrow(b1,varB,'b₁=a₁',4);
+    arrow(b2,varB,'b₂=a₂−c₂',4);
+    arrow(b3,varB,'b₃',4);
+  }
+  if(S.showProj){
+    arrow(c2,'#7a8290','c₂',2,'4 3');
+    el('text',{x:pt(c2[0],c2[1])[0]-6,y:pt(c2[0],c2[1])[1]+20,
+      fill:'#7a8290','font-size':12},'c₂');
+  }
+  // 读数
+  const r=el('text',{x:700,y:80,fill:'#16181d','font-size':13});
+  r.textContent='a₂ · b₁ = '+dot(a2,b1).toFixed(2);
+  el('text',{x:700,y:104,fill:'#5b6472','font-size':12},'投影 c₂ = '+fmt(c2));
+  el('text',{x:700,y:126,fill:'#5b6472','font-size':12},'b₂ = '+fmt(b2));
+  el('text',{x:700,y:148,fill:'#5b6472','font-size':12},'拖到投影为零 ⟺ a₂ ⊥ b₁');
+}
+function drawRot(){
+  defs();grid();
+  const th=S.theta*Math.PI/180;
+  const R=[[Math.cos(th),-Math.sin(th)],[Math.sin(th),Math.cos(th)]];
+  const mul=(M,v)=>[M[0][0]*v[0]+M[0][1]*v[1],M[1][0]*v[0]+M[1][1]*v[1]];
+  const a1=S.a1, a2=S.a2;
+  const y1=mul(R,a1), y2=mul(R,a2);
+  arrow(a1,varA1,'x₁',3); makeDraggable(a1,'a1');
+  arrow(a2,varA2,'x₂',3); makeDraggable(a2,'a2');
+  arrow(y1,varB,'Px₁',4); arrow(y2,varB,'Px₂',4);
+  // 旋转弧
+  const r0=Math.min(len(a1),len(a2))*K*0.55;
+  const arc=el('path',{d:`M ${OX+r0} ${OY} A ${r0} ${r0} 0 0 0 ${OX+r0*Math.cos(th)} ${OY-r0*Math.sin(th)}`,
+    fill:'none',stroke:'#9aa3b0','stroke-width':1.4,'stroke-dasharray':'4 3'});
+  el('text',{x:OX+r0*0.75,y:OY-r0*0.55,fill:'#5b6472','font-size':12},`θ=${Math.round(S.theta)}°`);
+  el('text',{x:700,y:80,fill:'#16181d','font-size':13},'‖x₁‖  =  ‖Px₁‖');
+  el('text',{x:700,y:102,fill:varB,'font-size':13},len(a1).toFixed(3)+'  =  '+len(y1).toFixed(3));
+  el('text',{x:700,y:126,fill:'#16181d','font-size':13},'‖x₂‖  =  ‖Px₂‖');
+  el('text',{x:700,y:148,fill:varB,'font-size':13},len(a2).toFixed(3)+'  =  '+len(y2).toFixed(3));
+  el('text',{x:700,y:180,fill:'#5b6472','font-size':12},'只转方向，不改长度');
+}
+
+function panelProj(){
+  panel.innerHTML=`
+    <h2>投影与正交化</h2>
+    <div class="sub">拖动 a₁、a₂、a₃ 的端点。看 c₂ 是 a₂ 在 b₁ 上的投影，b₂=a₂−c₂ 与 b₁ 垂直。</div>
+    <div class="ctrl"><label>a₁ <b id="v_a1"></b></label>
+      <div class="row"><span>x</span><input type="number" step="0.1" id="a1x"></div>
+      <div class="row"><span>y</span><input type="number" step="0.1" id="a1y"></div></div>
+    <div class="ctrl"><label>a₂ <b id="v_a2"></b></label>
+      <div class="row"><span>x</span><input type="number" step="0.1" id="a2x"></div>
+      <div class="row"><span>y</span><input type="number" step="0.1" id="a2y"></div></div>
+    <div class="ctrl"><label>a₃ <b id="v_a3"></b></label>
+      <div class="row"><span>x</span><input type="number" step="0.1" id="a3x"></div>
+      <div class="row"><span>y</span><input type="number" step="0.1" id="a3y"></div></div>
+    <label class="chk"><input type="checkbox" id="showProj"> 显示投影辅助线</label>
+    <label class="chk"><input type="checkbox" id="showB"> 显示正交化结果 b</label>
+    <div class="legend">
+      <div><i style="background:var(--a1)"></i>a₁　<i style="background:var(--a2)"></i>a₂　<i style="background:var(--a3)"></i>a₃</div>
+      <div><i style="background:var(--b)"></i>b：正交化后的向量</div>
+      <div><i style="background:var(--c)"></i>c₂：a₂ 在 b₁ 上的投影</div>
+    </div>
+    <div class="note">b₂ = a₂ − [(a₂,b₁)/(b₁,b₁)] b₁。<br>投影为零时 a₂ 与 b₁ 正交。</div>`;
+  fillNum('a1',S.a1);fillNum('a2',S.a2);fillNum('a3',S.a3);
+  $('#showProj').checked=S.showProj;$('#showB').checked=S.showB;
+  ['a1','a2','a3'].forEach(k=>['x','y'].forEach((ax,i)=>{
+    $('#'+k+ax).addEventListener('change',e=>{
+      const v=[...S[k]];v[i]=Number(e.target.value)||0;S[k]=v;render();setURL();});}));
+  $('#showProj').addEventListener('change',e=>{S.showProj=e.target.checked;render();setURL();});
+  $('#showB').addEventListener('change',e=>{S.showB=e.target.checked;render();setURL();});
+}
+function panelRot(){
+  panel.innerHTML=`
+    <h2>正交变换保长</h2>
+    <div class="sub">旋转矩阵 P 是正交矩阵。拖动向量端点或改旋转角，看长度前后相等。</div>
+    <div class="ctrl"><label>旋转角 θ <b id="v_theta"></b></label>
+      <input type="range" min="-180" max="180" step="1" id="theta"></div>
+    <div class="ctrl"><label>x₁ <b id="v_x1"></b></label>
+      <div class="row"><span>x</span><input type="number" step="0.1" id="a1x"></div>
+      <div class="row"><span>y</span><input type="number" step="0.1" id="a1y"></div></div>
+    <div class="ctrl"><label>x₂ <b id="v_x2"></b></label>
+      <div class="row"><span>x</span><input type="number" step="0.1" id="a2x"></div>
+      <div class="row"><span>y</span><input type="number" step="0.1" id="a2y"></div></div>
+    <div class="legend">
+      <div><i style="background:var(--a1)"></i>x₁　<i style="background:var(--a2)"></i>x₂：原向量</div>
+      <div><i style="background:var(--b)"></i>Px₁、Px₂：变换后</div>
+    </div>
+    <div class="note">PᵀP=E ⟹ ‖Px‖²=xᵀPᵀPx=xᵀx=‖x‖²。<br>只旋转，不拉伸。</div>`;
+  $('#theta').value=S.theta;
+  $('#theta').addEventListener('input',e=>{S.theta=Number(e.target.value);render();});
+  $('#theta').addEventListener('change',setURL);
+  fillNum('a1',S.a1);fillNum('a2',S.a2);
+  ['a1','a2'].forEach(k=>['x','y'].forEach((ax,i)=>{
+    $('#'+k+ax).addEventListener('change',e=>{
+      const v=[...S[k]];v[i]=Number(e.target.value)||0;S[k]=v;render();setURL();});}));
+}
+function fillNum(k,v){$('#'+k+'x').value=v[0];$('#'+k+'y').value=v[1];}
+
+function render(){
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.scene===S.scene));
+  if(S.scene==='proj'){drawProj();panelProj();
+    $('#v_a1').textContent=fmt(S.a1);$('#v_a2').textContent=fmt(S.a2);$('#v_a3').textContent=fmt(S.a3);}
+  else{drawRot();panelRot();
+    $('#v_theta').textContent=S.theta+'°';$('#v_x1').textContent=fmt(S.a1);$('#v_x2').textContent=fmt(S.a2);}
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  S.scene=t.dataset.scene;render();setURL();}));
+$('#share').addEventListener('click',async()=>{
+  setURL();
+  try{await navigator.clipboard.writeText(location.href);toast('链接已复制');}
+  catch(e){toast(location.href);}
+});
+$('#reset').addEventListener('click',()=>{
+  S=JSON.parse(JSON.stringify(initial));render();setURL();toast('已回到打开时的视角');});
+render();
+</script>
+</body>
+</html>
